@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ScreenRecorder Pro - Smart Recorder with Selfie Overlay</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0f0f1e;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a2e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            background: rgba(102, 126, 234, 0.2);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #667eea;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            padding: 12px 30px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex: 1;
+        }
+
+        .video-container {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .preview-wrapper {
+            position: relative;
+            background: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 16/9;
+            margin-bottom: 15px;
+        }
+
+        #screenPreview, #selfieOnlyPreview {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        #selfieOnlyPreview {
+            display: none;
+        }
+
+        .selfie-overlay {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 180px;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: move;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border: 2px solid #667eea;
+            z-index: 10;
+            background: #000;
+        }
+
+        .selfie-overlay video {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+        }
+
+        .countdown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            font-size: 120px;
+            font-weight: bold;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .recording-stats {
+            display: flex;
+            gap: 15px;
+            padding: 12px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 12px;
+        }
+
+        .stat {
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .right-panel {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-label i {
+            width: 24px;
+            color: #667eea;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #3a3a4e;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+
+        .quality-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .quality-option {
+            padding: 10px;
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+
+        .quality-option.active {
+            background: #667eea;
+            border-color: #667eea;
+        }
+
+        .duration-control {
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .duration-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .duration-input input {
+            flex: 1;
+            padding: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(102,126,234,0.3);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .duration-input button {
+            padding: 12px 20px;
+            background: #667eea;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .duration-presets {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .preset-btn {
+            flex: 1;
+            padding: 8px;
+            background: rgba(102,126,234,0.2);
+            border: 1px solid rgba(102,126,234,0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .preset-btn:hover {
+            background: #667eea;
+        }
+
+        .slider-container {
+            margin-top: 10px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #3a3a4e;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .record-button-container {
+            margin: 20px 0;
+        }
+
+        .record-main-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .record-main-btn.start {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .record-main-btn.stop {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .bottom-nav {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 12px 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .nav-items {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .nav-item {
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 8px 16px;
+            border-radius: 12px;
+            color: #888;
+        }
+
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+        }
+
+        .recordings-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .recording-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .recording-info h4 {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .recording-info p {
+            font-size: 0.7rem;
+            color: #aaa;
+        }
+
+        .recording-actions button {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+        .btn-download {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            z-index: 2000;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .recording-badge {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: #dc3545;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            animation: pulse 1s infinite;
+            z-index: 1000;
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .quality-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            .selfie-overlay {
+                width: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1><i class="fas fa-video"></i> ScreenRecorder Pro</h1>
+            <span class="badge">Screen + Selfie • Noise Cancellation • Timer Recording</span>
+        </div>
+
+        <div class="mode-selector">
+            <div class="mode-btn" data-mode="selfie">
+                <i class="fas fa-user"></i> Selfie Only
+            </div>
+            <div class="mode-btn active" data-mode="screen">
+                <i class="fas fa-desktop"></i> Screen + Selfie
+            </div>
+            <div class="mode-btn" data-mode="screenonly">
+                <i class="fas fa-monitor"></i> Screen Only
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="video-container">
+                <div class="preview-wrapper" id="previewWrapper">
+                    <video id="screenPreview" autoplay muted playsinline></video>
+                    <div class="selfie-overlay" id="selfieOverlay">
+                        <video id="selfieVideo" autoplay playsinline muted></video>
+                    </div>
+                </div>
+                <div class="recording-stats">
+                    <div class="stat">
+                        <div class="stat-label">Recording Time</div>
+                        <div class="stat-value" id="timerDisplay">00:00</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">File Size</div>
+                        <div class="stat-value" id="sizeDisplay">0 MB</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Remaining</div>
+                        <div class="stat-value" id="remainingDisplay">--:--</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="section-title"><i class="fas fa-sliders-h"></i> Recording Settings</div>
+                
+                <div class="toggle-item">
+                    <div class="toggle-label">
+                        <i class="fas fa-microphone"></i>
+                        <span>Microphone</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="micToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="toggle-item">
+                    <div class="toggle-label">
+                        <i class="fas fa-filter"></i>
+                        <span>Noise Suppression</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="noiseSuppression" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="toggle-item">
+                    <div class="toggle-label">
+                        <i class="fas fa-camera"></i>
+                        <span>Front Camera</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="frontCameraToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="section-title" style="margin-top: 20px;"><i class="fas fa-chart-line"></i> Video Quality</div>
+                <div class="quality-grid">
+                    <div class="quality-option" data-quality="480p">480p</div>
+                    <div class="quality-option" data-quality="720p">720p</div>
+                    <div class="quality-option active" data-quality="1080p">1080p</div>
+                    <div class="quality-option" data-quality="4k">4K</div>
+                </div>
+
+                <div class="slider-container">
+                    <label>Bitrate: <span id="bitrateValue">5.0</span> Mbps</label>
+                    <input type="range" id="bitrateSlider" min="1" max="20" step="0.5" value="5">
+                </div>
+
+                <div class="section-title"><i class="fas fa-hourglass-half"></i> Recording Duration</div>
+                <div class="duration-control">
+                    <div class="duration-input">
+                        <input type="number" id="durationMinutes" placeholder="Minutes" value="5" min="0.5" step="0.5">
+                        <button id="setDurationBtn">Set</button>
+                    </div>
+                    <div class="duration-presets">
+                        <div class="preset-btn" data-minutes="1">1 min</div>
+                        <div class="preset-btn" data-minutes="3">3 min</div>
+                        <div class="preset-btn" data-minutes="5">5 min</div>
+                        <div class="preset-btn" data-minutes="10">10 min</div>
+                        <div class="preset-btn" data-minutes="30">30 min</div>
+                    </div>
+                </div>
+
+                <div class="record-button-container">
+                    <button id="recordBtn" class="record-main-btn start">
+                        <i class="fas fa-circle"></i> Start Recording
+                    </button>
+                    <button id="stopBtn" class="record-main-btn stop" style="display: none;">
+                        <i class="fas fa-stop"></i> Stop Recording
+                    </button>
+                </div>
+
+                <div class="section-title"><i class="fas fa-info-circle"></i> Status</div>
+                <div style="background: rgba(102,126,234,0.1); padding: 10px; border-radius: 10px; text-align: center;">
+                    <span id="modeStatus">🖥️ Screen + Selfie Mode - Selfie appears in corner</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-items">
+                <div class="nav-item active" data-tab="recorder"><i class="fas fa-video"></i><span>Recorder</span></div>
+                <div class="nav-item" data-tab="recordings"><i class="fas fa-history"></i><span>Recordings</span></div>
+                <div class="nav-item" data-tab="settings"><i class="fas fa-cog"></i><span>Settings</span></div>
+                <div class="nav-item" data-tab="help"><i class="fas fa-question-circle"></i><span>Help</span></div>
+            </div>
+        </div>
+
+        <div id="recordingsPanel" style="display: none; margin-top: 20px;">
+            <div class="recordings-list" id="recordingsList"></div>
+        </div>
+
+        <div id="settingsPanel" style="display: none; margin-top: 20px;">
+            <div class="right-panel">
+                <div class="toggle-item">
+                    <div class="toggle-label"><i class="fas fa-save"></i><span>Auto-save to gallery</span></div>
+                    <label class="switch"><input type="checkbox" id="autoSaveToggle" checked><span class="slider"></span></label>
+                </div>
+            </div>
+        </div>
+
+        <div id="helpPanel" style="display: none; margin-top: 20px;">
+            <div class="right-panel">
+                <h3>Screen + Selfie Mode</h3>
+                <p style="margin-top: 15px; line-height: 1.6;">
+                    <strong>🎥 Screen + Selfie Mode:</strong><br>
+                    • Records your screen with your face in the corner<br>
+                    • Perfect for tutorials, gaming, and presentations<br>
+                    • Selfie overlay is recorded in the final video<br>
+                    • You can drag the selfie window anywhere<br><br>
+                    <strong>⏱️ Timer Recording:</strong><br>
+                    1. Set duration in minutes<br>
+                    2. Click Start Recording<br>
+                    3. 3-second countdown begins<br>
+                    4. Recording auto-stops when time ends<br><br>
+                    <strong>💡 Tips:</strong><br>
+                    • Enable noise suppression for clear audio<br>
+                    • Use front camera for best selfie results<br>
+                    • Higher bitrate = better quality
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let screenStream = null;
+        let cameraStream = null;
+        let audioStream = null;
+        let isRecording = false;
+        let recordings = JSON.parse(localStorage.getItem('screenRecordings') || '[]');
+        let startTime = 0;
+        let timerInterval = null;
+        let currentMode = 'screen';
+        let currentQuality = '1080p';
+        let recordingDuration = 5;
+        let autoStopTimeout = null;
+        let canvasStream = null;
+        let drawInterval = null;
+        let screenVideoElem = null;
+        let cameraVideoElem = null;
+        let ctx = null;
+        let canvas = null;
+        let currentCameraStream = null;
+        let currentScreenStream = null;
+
+        const qualitySettings = {
+            '480p': { width: 854, height: 480, bitrate: 1500000 },
+            '720p': { width: 1280, height: 720, bitrate: 3000000 },
+            '1080p': { width: 1920, height: 1080, bitrate: 6000000 },
+            '4k': { width: 3840, height: 2160, bitrate: 12000000 }
+        };
+
+        // DOM Elements
+        const screenPreview = document.getElementById('screenPreview');
+        const selfieVideo = document.getElementById('selfieVideo');
+        const selfieOverlay = document.getElementById('selfieOverlay');
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const sizeDisplay = document.getElementById('sizeDisplay');
+        const remainingDisplay = document.getElementById('remainingDisplay');
+        const bitrateSlider = document.getElementById('bitrateSlider');
+        const bitrateValue = document.getElementById('bitrateValue');
+        const micToggle = document.getElementById('micToggle');
+        const noiseSuppression = document.getElementById('noiseSuppression');
+        const frontCameraToggle = document.getElementById('frontCameraToggle');
+        const modeStatus = document.getElementById('modeStatus');
+        const durationMinutes = document.getElementById('durationMinutes');
+        const setDurationBtn = document.getElementById('setDurationBtn');
+
+        // Toggle buttons for during recording (only for screen+selfie mode)
+        const toggleButtons = document.createElement('div');
+        toggleButtons.style.cssText = 'display: none; gap: 10px; margin-top: 10px;';
+        toggleButtons.innerHTML = `
+            <button id="toggleSelfieBtn" style="flex:1; padding:10px; background:#667eea; border:none; border-radius:8px; color:white; cursor:pointer;">
+                <i class="fas fa-video"></i> Hide Selfie
+            </button>
+            <button id="toggleScreenBtn" style="flex:1; padding:10px; background:#28a745; border:none; border-radius:8px; color:white; cursor:pointer;">
+                <i class="fas fa-desktop"></i> Change Screen
+            </button>
+        `;
+        document.querySelector('.record-button-container').after(toggleButtons);
+
+        const toggleSelfieBtn = document.getElementById('toggleSelfieBtn');
+        const toggleScreenBtn = document.getElementById('toggleScreenBtn');
+
+        let selfieVisible = true;
+        let selfiePosition = { x: null, y: null, width: 180 };
+
+        async function getCameraStream() {
+            try {
+                if (currentCameraStream) {
+                    currentCameraStream.getTracks().forEach(track => track.stop());
+                }
+                const settings = qualitySettings[currentQuality];
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: settings.width }, height: { ideal: settings.height }, frameRate: { ideal: 30 } }
+                });
+                currentCameraStream = stream;
+                return stream;
+            } catch (err) {
+                console.error('Camera error:', err);
+                return null;
+            }
+        }
+
+        async function getScreenStream() {
+            const settings = qualitySettings[currentQuality];
+            try {
+                if (currentScreenStream) {
+                    currentScreenStream.getTracks().forEach(track => track.stop());
+                }
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { width: { ideal: settings.width }, height: { ideal: settings.height }, frameRate: { ideal: 30 } },
+                    audio: false
+                });
+                currentScreenStream = stream;
+                return stream;
+            } catch (err) {
+                console.error('Screen error:', err);
+                throw err;
+            }
+        }
+
+        async function getAudioStream() {
+            if (!micToggle.checked) return null;
+            try {
+                return await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: noiseSuppression.checked, autoGainControl: true, sampleRate: 48000, channelCount: 2 }
+                });
+            } catch (err) {
+                console.warn('Microphone error:', err);
+                return null;
+            }
+        }
+
+        function updateSelfiePosition(x, y) {
+            if (x !== undefined) selfiePosition.x = x;
+            if (y !== undefined) selfiePosition.y = y;
+        }
+
+        function toggleSelfieVisibility() {
+            selfieVisible = !selfieVisible;
+            toggleSelfieBtn.innerHTML = selfieVisible ? '<i class="fas fa-video"></i> Hide Selfie' : '<i class="fas fa-video-slash"></i> Show Selfie';
+            showToast(selfieVisible ? 'Selfie visible' : 'Selfie hidden');
+        }
+
+        async function changeScreenSource() {
+            if (!isRecording || currentMode !== 'screen') return;
+            try {
+                showToast('Select new screen to share...');
+                const newScreenStream = await getScreenStream();
+                
+                if (screenVideoElem) {
+                    const oldTrack = screenVideoElem.srcObject?.getVideoTracks()[0];
+                    screenVideoElem.srcObject = newScreenStream;
+                    await screenVideoElem.play();
+                    if (oldTrack) oldTrack.stop();
+                }
+                
+                const settings = newScreenStream.getVideoTracks()[0].getSettings();
+                canvas.width = settings.width || 1920;
+                canvas.height = settings.height || 1080;
+                
+                showToast('Screen source changed!');
+            } catch (err) {
+                showToast('Failed to change screen: ' + err.message, 'error');
+            }
+        }
+
+        function showCountdown(callback) {
+            const wrapper = document.getElementById('previewWrapper');
+            const existingOverlay = wrapper.querySelector('.countdown-overlay');
+            if (existingOverlay) existingOverlay.remove();
+            
+            let count = 3;
+            const overlay = document.createElement('div');
+            overlay.className = 'countdown-overlay';
+            overlay.style.fontSize = '80px';
+            overlay.innerHTML = count;
+            wrapper.appendChild(overlay);
+            
+            const countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    overlay.innerHTML = count;
+                } else if (count === 0) {
+                    overlay.innerHTML = '🎬 START!';
+                    overlay.style.fontSize = '50px';
+                    overlay.style.background = 'rgba(102,126,234,0.9)';
+                    setTimeout(() => {
+                        overlay.remove();
+                        clearInterval(countdownInterval);
+                        callback();
+                    }, 800);
+                }
+            }, 1000);
+        }
+
+        function startDrawing() {
+            if (drawInterval) clearInterval(drawInterval);
+            
+            drawInterval = setInterval(() => {
+                if (!isRecording) return;
+                
+                try {
+                    if (screenVideoElem && screenVideoElem.readyState >= 2) {
+                        ctx.drawImage(screenVideoElem, 0, 0, canvas.width, canvas.height);
+                        
+                        if (cameraVideoElem && cameraVideoElem.readyState >= 2 && selfieVisible && currentMode === 'screen') {
+                            const overlayWidth = selfiePosition.width;
+                            const overlayHeight = overlayWidth * 0.75;
+                            
+                            let x = selfiePosition.x !== null ? selfiePosition.x : canvas.width - overlayWidth - 15;
+                            let y = selfiePosition.y !== null ? selfiePosition.y : canvas.height - overlayHeight - 15;
+                            
+                            x = Math.max(5, Math.min(x, canvas.width - overlayWidth - 5));
+                            y = Math.max(5, Math.min(y, canvas.height - overlayHeight - 5));
+                            
+                            ctx.save();
+                            ctx.shadowBlur = 10;
+                            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                            ctx.drawImage(cameraVideoElem, x, y, overlayWidth, overlayHeight);
+                            ctx.strokeStyle = '#667eea';
+                            ctx.lineWidth = 3;
+                            ctx.strokeRect(x, y, overlayWidth, overlayHeight);
+                            ctx.restore();
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Draw error:', err);
+                }
+            }, 33);
+        }
+
+        // SELFIE ONLY MODE - Full screen selfie with preview
+        async function startSelfieOnly() {
+            try {
+                modeStatus.innerHTML = '📷 Starting selfie mode...';
+                const camera = await getCameraStream();
+                const audio = await getAudioStream();
+                
+                // IMPORTANT: Show camera preview in the main video element
+                screenPreview.style.display = 'block';
+                screenPreview.srcObject = camera;
+                screenPreview.style.objectFit = 'cover';
+                
+                // Hide the draggable overlay
+                selfieOverlay.style.display = 'none';
+                toggleButtons.style.display = 'none';
+                
+                currentCameraStream = camera;
+                
+                // Create stream with just camera
+                const combinedStream = new MediaStream();
+                camera.getVideoTracks().forEach(track => combinedStream.addTrack(track));
+                if (audio) {
+                    audio.getAudioTracks().forEach(track => combinedStream.addTrack(track));
+                    audioStream = audio;
+                }
+                
+                const bitrate = parseFloat(bitrateSlider.value) * 1000000;
+                recordedChunks = [];
+                
+                mediaRecorder = new MediaRecorder(combinedStream, {
+                    mimeType: 'video/webm',
+                    videoBitsPerSecond: bitrate,
+                    audioBitsPerSecond: 256000
+                });
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data && event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                        const totalSize = recordedChunks.reduce((acc, chunk) => acc + chunk.size, 0);
+                        sizeDisplay.textContent = (totalSize / 1024 / 1024).toFixed(1);
+                    }
+                };
+                
+                mediaRecorder.onstop = () => {
+                    saveRecording();
+                    if (timerInterval) clearInterval(timerInterval);
+                };
+                
+                mediaRecorder.start(1000);
+                isRecording = true;
+                startTime = Date.now();
+                
+                timerInterval = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    const mins = Math.floor(elapsed / 60);
+                    const secs = elapsed % 60;
+                    timerDisplay.textContent = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                    
+                    const remaining = recordingDuration * 60 - elapsed;
+                    if (remaining >= 0) {
+                        const remMins = Math.floor(remaining / 60);
+                        const remSecs = remaining % 60;
+                        remainingDisplay.textContent = `${remMins.toString().padStart(2,'0')}:${remSecs.toString().padStart(2,'0')}`;
+                    }
+                }, 1000);
+                
+                if (autoStopTimeout) clearTimeout(autoStopTimeout);
+                autoStopTimeout = setTimeout(() => {
+                    if (isRecording) stopRecording();
+                    showToast('Recording finished - time limit reached');
+                }, recordingDuration * 60 * 1000);
+                
+                recordBtn.style.display = 'none';
+                stopBtn.style.display = 'flex';
+                
+                if (!document.querySelector('.recording-badge')) {
+                    const badge = document.createElement('div');
+                    badge.className = 'recording-badge';
+                    badge.innerHTML = '<i class="fas fa-circle"></i> RECORDING';
+                    document.body.appendChild(badge);
+                }
+                
+                modeStatus.innerHTML = '✅ Selfie Recording - Full screen';
+                showToast('Selfie recording started! Full screen mode');
+                
+            } catch (err) {
+                console.error('Selfie error:', err);
+                showToast('Failed to start: ' + err.message, 'error');
+                modeStatus.innerHTML = '❌ Error: ' + err.message;
+            }
+        }
+
+        // SCREEN + SELFIE MODE - Screen with movable selfie overlay
+        async function startScreenWithSelfie() {
+            try {
+                modeStatus.innerHTML = 'Getting screen...';
+                const screen = await getScreenStream();
+                
+                modeStatus.innerHTML = 'Getting camera...';
+                const camera = await getCameraStream();
+                
+                modeStatus.innerHTML = 'Getting audio...';
+                const audio = await getAudioStream();
+                
+                // Setup canvas for mixing
+                canvas = document.createElement('canvas');
+                ctx = canvas.getContext('2d');
+                const settings = screen.getVideoTracks()[0].getSettings();
+                canvas.width = settings.width || 1920;
+                canvas.height = settings.height || 1080;
+                
+                // Display previews
+                screenPreview.srcObject = screen;
+                screenPreview.style.display = 'block';
+                screenPreview.style.objectFit = 'contain';
+                
+                if (camera) {
+                    selfieVideo.srcObject = camera;
+                    selfieOverlay.style.display = 'block';
+                    selfieVideo.style.width = '100%';
+                    selfieVideo.style.height = '100%';
+                    selfieVideo.style.objectFit = 'cover';
+                }
+                
+                // Create video elements for drawing frames
+                screenVideoElem = document.createElement('video');
+                screenVideoElem.srcObject = screen;
+                screenVideoElem.muted = true;
+                await screenVideoElem.play();
+                
+                cameraVideoElem = null;
+                if (camera) {
+                    cameraVideoElem = document.createElement('video');
+                    cameraVideoElem.srcObject = camera;
+                    cameraVideoElem.muted = true;
+                    await cameraVideoElem.play();
+                }
+                
+                // Start canvas capture stream
+                canvasStream = canvas.captureStream(30);
+                
+                if (audio) {
+                    audio.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+                    audioStream = audio;
+                }
+                
+                startDrawing();
+                
+                const bitrate = parseFloat(bitrateSlider.value) * 1000000;
+                recordedChunks = [];
+                
+                mediaRecorder = new MediaRecorder(canvasStream, {
+                    mimeType: 'video/webm',
+                    videoBitsPerSecond: bitrate,
+                    audioBitsPerSecond: 256000
+                });
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data && event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                        const totalSize = recordedChunks.reduce((acc, chunk) => acc + chunk.size, 0);
+                        sizeDisplay.textContent = (totalSize / 1024 / 1024).toFixed(1);
+                    }
+                };
+                
+                mediaRecorder.onstop = () => {
+                    saveRecording();
+                    if (timerInterval) clearInterval(timerInterval);
+                    if (drawInterval) clearInterval(drawInterval);
+                };
+                
+                mediaRecorder.start(1000);
+                isRecording = true;
+                startTime = Date.now();
+                
+                timerInterval = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    const mins = Math.floor(elapsed / 60);
+                    const secs = elapsed % 60;
+                    timerDisplay.textContent = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                    
+                    const remaining = recordingDuration * 60 - elapsed;
+                    if (remaining >= 0) {
+                        const remMins = Math.floor(remaining / 60);
+                        const remSecs = remaining % 60;
+                        remainingDisplay.textContent = `${remMins.toString().padStart(2,'0')}:${remSecs.toString().padStart(2,'0')}`;
+                    }
+                }, 1000);
+                
+                if (autoStopTimeout) clearTimeout(autoStopTimeout);
+                autoStopTimeout = setTimeout(() => {
+                    if (isRecording) stopRecording();
+                    showToast('Recording finished - time limit reached');
+                }, recordingDuration * 60 * 1000);
+                
+                recordBtn.style.display = 'none';
+                stopBtn.style.display = 'flex';
+                toggleButtons.style.display = 'flex';
+                
+                if (!document.querySelector('.recording-badge')) {
+                    const badge = document.createElement('div');
+                    badge.className = 'recording-badge';
+                    badge.innerHTML = '<i class="fas fa-circle"></i> RECORDING';
+                    document.body.appendChild(badge);
+                }
+                
+                modeStatus.innerHTML = '✅ Screen + Selfie - Drag selfie anywhere!';
+                showToast('Recording started! Drag the selfie window anywhere');
+                
+                screen.getVideoTracks()[0].onended = () => {
+                    if (isRecording) {
+                        showToast('Screen sharing stopped');
+                        stopRecording();
+                    }
+                };
+                
+            } catch (err) {
+                console.error('Recording error:', err);
+                showToast('Failed to start: ' + err.message, 'error');
+                modeStatus.innerHTML = '❌ Error: ' + err.message;
+            }
+        }
+
+        // SCREEN ONLY MODE - Just screen recording
+        async function startScreenOnly() {
+            try {
+                modeStatus.innerHTML = 'Getting screen...';
+                const screen = await getScreenStream();
+                const audio = await getAudioStream();
+                
+                screenPreview.srcObject = screen;
+                screenPreview.style.display = 'block';
+                screenPreview.style.objectFit = 'contain';
+                selfieOverlay.style.display = 'none';
+                toggleButtons.style.display = 'none';
+                
+                const combinedStream = new MediaStream();
+                screen.getVideoTracks().forEach(track => combinedStream.addTrack(track));
+                if (audio) {
+                    audio.getAudioTracks().forEach(track => combinedStream.addTrack(track));
+                    audioStream = audio;
+                }
+                
+                const bitrate = parseFloat(bitrateSlider.value) * 1000000;
+                recordedChunks = [];
+                
+                mediaRecorder = new MediaRecorder(combinedStream, {
+                    mimeType: 'video/webm',
+                    videoBitsPerSecond: bitrate,
+                    audioBitsPerSecond: 256000
+                });
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data && event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                        const totalSize = recordedChunks.reduce((acc, chunk) => acc + chunk.size, 0);
+                        sizeDisplay.textContent = (totalSize / 1024 / 1024).toFixed(1);
+                    }
+                };
+                
+                mediaRecorder.onstop = () => {
+                    saveRecording();
+                    if (timerInterval) clearInterval(timerInterval);
+                };
+                
+                mediaRecorder.start(1000);
+                isRecording = true;
+                startTime = Date.now();
+                
+                timerInterval = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                    const mins = Math.floor(elapsed / 60);
+                    const secs = elapsed % 60;
+                    timerDisplay.textContent = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                    
+                    const remaining = recordingDuration * 60 - elapsed;
+                    if (remaining >= 0) {
+                        const remMins = Math.floor(remaining / 60);
+                        const remSecs = remaining % 60;
+                        remainingDisplay.textContent = `${remMins.toString().padStart(2,'0')}:${remSecs.toString().padStart(2,'0')}`;
+                    }
+                }, 1000);
+                
+                if (autoStopTimeout) clearTimeout(autoStopTimeout);
+                autoStopTimeout = setTimeout(() => {
+                    if (isRecording) stopRecording();
+                    showToast('Recording finished - time limit reached');
+                }, recordingDuration * 60 * 1000);
+                
+                recordBtn.style.display = 'none';
+                stopBtn.style.display = 'flex';
+                
+                if (!document.querySelector('.recording-badge')) {
+                    const badge = document.createElement('div');
+                    badge.className = 'recording-badge';
+                    badge.innerHTML = '<i class="fas fa-circle"></i> RECORDING';
+                    document.body.appendChild(badge);
+                }
+                
+                modeStatus.innerHTML = '✅ Screen Recording Only';
+                showToast('Screen recording started!');
+                
+                screen.getVideoTracks()[0].onended = () => {
+                    if (isRecording) {
+                        showToast('Screen sharing stopped');
+                        stopRecording();
+                    }
+                };
+                
+            } catch (err) {
+                showToast('Failed to start: ' + err.message, 'error');
+                modeStatus.innerHTML = '❌ Error: ' + err.message;
+            }
+        }
+
+        function startRecording() {
+            const duration = parseFloat(durationMinutes.value);
+            if (isNaN(duration) || duration < 0.5) {
+                showToast('Please enter a valid duration (min 0.5 minutes)', 'error');
+                return;
+            }
+            recordingDuration = duration;
+            modeStatus.innerHTML = `⏰ Countdown starting... ${recordingDuration} min recording`;
+            showCountdown(() => {
+                if (currentMode === 'selfie') startSelfieOnly();
+                else if (currentMode === 'screen') startScreenWithSelfie();
+                else startScreenOnly();
+            });
+        }
+        
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                showToast('Stopping recording...');
+                mediaRecorder.stop();
+                isRecording = false;
+                recordBtn.style.display = 'flex';
+                stopBtn.style.display = 'none';
+                toggleButtons.style.display = 'none';
+                const badge = document.querySelector('.recording-badge');
+                if (badge) badge.remove();
+                if (autoStopTimeout) clearTimeout(autoStopTimeout);
+                modeStatus.innerHTML = '✅ Processing video...';
+                
+                if (drawInterval) clearInterval(drawInterval);
+                if (screenVideoElem) screenVideoElem.srcObject = null;
+                if (cameraVideoElem) cameraVideoElem.srcObject = null;
+                
+                // Reset selfie overlay for next recording
+                selfieOverlay.style.position = '';
+                selfieOverlay.style.left = '';
+                selfieOverlay.style.top = '';
+                selfieOverlay.style.right = '20px';
+                selfieOverlay.style.bottom = '20px';
+                selfiePosition = { x: null, y: null, width: 180 };
+                selfieVisible = true;
+            }
+        }
+        
+        function saveRecording() {
+            if (recordedChunks.length === 0) { 
+                showToast('No data recorded - Please try again', 'error'); 
+                modeStatus.innerHTML = '❌ No data recorded';
+                return; 
+            }
+            
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            const modeName = currentMode === 'selfie' ? 'Selfie' : (currentMode === 'screen' ? 'Screen_Selfie' : 'Screen');
+            const filename = `${modeName}_${timestamp}_${currentQuality}.webm`;
+            const fileSize = (blob.size / 1024 / 1024).toFixed(2);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            recordings.unshift({ id: Date.now(), name: filename, size: fileSize, quality: currentQuality, mode: currentMode, timestamp: new Date().toLocaleString() });
+            if (recordings.length > 20) recordings.pop();
+            localStorage.setItem('screenRecordings', JSON.stringify(recordings));
+            displayRecordings();
+            showToast(`✓ Saved: ${filename} (${fileSize} MB)`, 'success');
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            recordedChunks = [];
+            remainingDisplay.textContent = '--:--';
+            timerDisplay.textContent = '00:00';
+            sizeDisplay.textContent = '0';
+            
+            if (currentScreenStream) { currentScreenStream.getTracks().forEach(t => t.stop()); currentScreenStream = null; }
+            if (currentCameraStream) { currentCameraStream.getTracks().forEach(t => t.stop()); currentCameraStream = null; }
+            if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
+            if (canvasStream) { canvasStream.getTracks().forEach(t => t.stop()); canvasStream = null; }
+            screenPreview.srcObject = null;
+            selfieVideo.srcObject = null;
+            modeStatus.innerHTML = '✅ Ready';
+        }
+        
+        function displayRecordings() {
+            const container = document.getElementById('recordingsList');
+            if (!recordings.length) { container.innerHTML = '<div style="text-align:center;padding:40px;color:#aaa;">No recordings yet</div>'; return; }
+            container.innerHTML = recordings.map(rec => `
+                <div class="recording-card">
+                    <div class="recording-info"><h4>${rec.name}</h4><p>${rec.size} MB • ${rec.quality} • ${rec.timestamp}</p></div>
+                    <div class="recording-actions">
+                        <button class="btn-download" onclick="downloadRecording('${rec.name}')"><i class="fas fa-download"></i></button>
+                        <button class="btn-delete" onclick="deleteRecording(${rec.id})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        window.downloadRecording = (filename) => showToast('Recording saved to Downloads folder', 'info');
+        window.deleteRecording = (id) => { recordings = recordings.filter(r => r.id !== id); localStorage.setItem('screenRecordings', JSON.stringify(recordings)); displayRecordings(); showToast('Recording removed'); };
+        
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = type === 'error' ? '#dc3545' : 'rgba(0,0,0,0.9)';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        // Mode selection
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+                
+                if (currentMode === 'selfie') {
+                    modeStatus.innerHTML = '🎥 Selfie Mode - Full screen recording';
+                    selfieOverlay.style.display = 'none';
+                    screenPreview.style.display = 'block';
+                    // Show selfie preview in the main screen area
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+                        .then(stream => {
+                            screenPreview.srcObject = stream;
+                            screenPreview.style.objectFit = 'cover';
+                            stream.getTracks().forEach(t => t.stop());
+                        }).catch(err => console.error('Preview error:', err));
+                } else if (currentMode === 'screen') {
+                    modeStatus.innerHTML = '🖥️ Screen + Selfie Mode - Drag selfie anywhere';
+                    selfieOverlay.style.display = 'block';
+                    screenPreview.style.display = 'block';
+                    screenPreview.style.objectFit = 'contain';
+                    selfieVideo.style.display = 'block';
+                    // Clear preview
+                    screenPreview.srcObject = null;
+                } else {
+                    modeStatus.innerHTML = '🖥️ Screen Only Mode';
+                    selfieOverlay.style.display = 'none';
+                    screenPreview.style.display = 'block';
+                    screenPreview.style.objectFit = 'contain';
+                    screenPreview.srcObject = null;
+                }
+            });
+        });
+        
+        document.querySelectorAll('.quality-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                document.querySelectorAll('.quality-option').forEach(o => o.classList.remove('active'));
+                opt.classList.add('active');
+                currentQuality = opt.dataset.quality;
+                showToast(`Quality: ${currentQuality}`);
+            });
+        });
+        
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mins = parseInt(btn.dataset.minutes);
+                durationMinutes.value = mins;
+                showToast(`Duration set to ${mins} minutes`);
+            });
+        });
+        
+        setDurationBtn.addEventListener('click', () => {
+            const val = parseFloat(durationMinutes.value);
+            if (val >= 0.5) showToast(`Recording duration set to ${val} minutes`);
+            else showToast('Minimum 0.5 minutes', 'error');
+        });
+        
+        bitrateSlider.addEventListener('input', (e) => bitrateValue.textContent = e.target.value);
+        
+        toggleSelfieBtn.addEventListener('click', toggleSelfieVisibility);
+        toggleScreenBtn.addEventListener('click', changeScreenSource);
+        
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                item.classList.add('active');
+                const tab = item.dataset.tab;
+                document.getElementById('recordingsPanel').style.display = 'none';
+                document.getElementById('settingsPanel').style.display = 'none';
+                document.getElementById('helpPanel').style.display = 'none';
+                document.querySelector('.main-grid').style.display = 'grid';
+                if (tab === 'recordings') { document.getElementById('recordingsPanel').style.display = 'block'; document.querySelector('.main-grid').style.display = 'none'; displayRecordings(); }
+                else if (tab === 'settings') { document.getElementById('settingsPanel').style.display = 'block'; document.querySelector('.main-grid').style.display = 'none'; }
+                else if (tab === 'help') { document.getElementById('helpPanel').style.display = 'block'; document.querySelector('.main-grid').style.display = 'none'; }
+                else document.querySelector('.main-grid').style.display = 'grid';
+            });
+        });
+        
+        recordBtn.addEventListener('click', startRecording);
+        stopBtn.addEventListener('click', stopRecording);
+        
+        // Draggable selfie overlay (only for screen+selfie mode)
+        let isDragging = false;
+        let dragOffsetX, dragOffsetY;
+        
+        selfieOverlay.addEventListener('mousedown', (e) => {
+            if (currentMode === 'screen' && (e.target === selfieOverlay || e.target.parentElement === selfieOverlay || e.target.tagName === 'VIDEO')) {
+                isDragging = true;
+                const rect = selfieOverlay.getBoundingClientRect();
+                dragOffsetX = e.clientX - rect.left;
+                dragOffsetY = e.clientY - rect.top;
+                selfieOverlay.style.cursor = 'grabbing';
+                e.preventDefault();
+            }
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging && selfieOverlay.style.display !== 'none' && currentMode === 'screen') {
+                const wrapper = document.getElementById('previewWrapper');
+                const rect = wrapper.getBoundingClientRect();
+                let left = e.clientX - dragOffsetX - rect.left;
+                let top = e.clientY - dragOffsetY - rect.top;
+                
+                left = Math.max(5, Math.min(left, rect.width - selfieOverlay.offsetWidth - 5));
+                top = Math.max(5, Math.min(top, rect.height - selfieOverlay.offsetHeight - 5));
+                
+                selfieOverlay.style.position = 'absolute';
+                selfieOverlay.style.left = left + 'px';
+                selfieOverlay.style.top = top + 'px';
+                selfieOverlay.style.right = 'auto';
+                selfieOverlay.style.bottom = 'auto';
+                
+                if (canvas) {
+                    const scaleX = canvas.width / rect.width;
+                    const scaleY = canvas.height / rect.height;
+                    updateSelfiePosition(left * scaleX, top * scaleY);
+                    selfiePosition.width = selfieOverlay.offsetWidth * scaleX;
+                }
+            }
+        });
+        
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            selfieOverlay.style.cursor = 'move';
+        });
+        
+        toggleButtons.style.display = 'none';
+        
+        if (!navigator.mediaDevices?.getDisplayMedia) showToast('Browser not supported - use Chrome/Edge', 'error');
+        else showToast('Ready! Choose your recording mode');
+        
+        displayRecordings();
+    </script>
+</body>
+</html>
